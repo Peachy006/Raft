@@ -1,0 +1,56 @@
+syntax = "proto3";
+
+package raft;
+
+option go_package = "raft/pb";
+
+service Raft {
+  // Node to node (the two RPCs of the Raft paper).
+  rpc RequestVote(RequestVoteRequest) returns (RequestVoteReply);
+  rpc AppendEntries(AppendEntriesRequest) returns (AppendEntriesReply);
+
+  // Client to node.
+  rpc Submit(SubmitRequest) returns (SubmitReply);
+}
+
+message LogEntry {
+  int64 term = 1;
+  string command = 2;
+}
+
+message RequestVoteRequest {
+  int64 term = 1;
+  int64 candidate_id = 2;
+  int64 last_log_index = 3;
+  int64 last_log_term = 4;
+}
+
+message RequestVoteReply {
+  int64 term = 1;
+  bool vote_granted = 2;
+}
+
+// Also used as the heartbeat (with no entries).
+message AppendEntriesRequest {
+  int64 term = 1;
+  int64 leader_id = 2;
+  int64 prev_log_index = 3;
+  int64 prev_log_term = 4;
+  repeated LogEntry entries = 5;
+  int64 leader_commit = 6;
+}
+
+message AppendEntriesReply {
+  int64 term = 1;
+  bool success = 2;
+}
+
+message SubmitRequest {
+  string command = 1;
+}
+
+message SubmitReply {
+  bool success = 1;
+  int64 leader_id = 2; // hint for the client, 0 if unknown
+  int64 index = 3;     // log position of the committed command
+}
